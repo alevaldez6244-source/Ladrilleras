@@ -1,0 +1,21 @@
+CREDENCIALES DE PRUEBA DEL SISTEMA LADRILLERAS
+
+Estos son los nuevos usuarios con sus respectivos roles para probar el sistema:
+
+1. Rol: Administrador Global
+   Email: admin@ladrillera.com
+   Password: admin123
+
+2. Rol: Propietario
+   Email: propietario@ladrillera.com
+   Password: propiet123
+
+3. Rol: Jefe de Planta
+   Email: planta@ladrillera.com
+   Password: planta123
+
+4. Rol: Cajero
+   Email: cajero@ladrillera.com
+   Password: cajero123
+
+Nota: El script 'init_db_test_users.py' en la carpeta backend se puede usar si en el futuro necesitas reiniciar estos usuarios.
