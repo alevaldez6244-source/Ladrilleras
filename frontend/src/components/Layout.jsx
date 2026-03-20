@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useRole } from '../hooks/useRole';
 import { 
@@ -21,18 +21,29 @@ const ROL_COLOR = {
   'Cajero': 'bg-green-500',
 };
 
-// Mock companies for MVP selector
-const EMPRESAS_MOCK = [
-  { id: 1, nombre: 'Ladrillera Sur' },
-  { id: 2, nombre: 'Ladrillera Norte' },
-];
+// Mock sub-entities for MVP selector (Admin/Propietario need to switch)
+const CONTEXTOS = {
+  FABRICAS: [
+    { id: 1, nombre: 'Planta Norte' },
+    { id: 2, nombre: 'Planta Sur' },
+  ],
+  OFICINAS: [
+    { id: 1, nombre: 'Ventas Norte A' },
+    { id: 2, nombre: 'Ventas Norte B' },
+    { id: 3, nombre: 'Ventas Sur A' },
+    { id: 4, nombre: 'Ventas Sur B' },
+  ]
+};
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const { puedeVerProduccion, puedeVerInventario, puedeVerVentas, isAdmin, isPropietario } = useRole();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [empresaId, setEmpresaId] = useState(user?.empresa_id || 1);
+  
+  const [empresaId] = useState(user?.empresa_id || 1);
+  const [fabricaId, setFabricaId] = useState(() => localStorage.getItem('x-fabrica-id') || user?.fabrica_id || 1);
+  const [oficinaId, setOficinaId] = useState(() => localStorage.getItem('x-oficina-id') || user?.oficina_id || 1);
   const [selectorOpen, setSelectorOpen] = useState(false);
 
   const isAdminOrOwner = isAdmin || isPropietario;
@@ -45,9 +56,20 @@ export default function Layout({ children }) {
     return true; // dashboard siempre visible
   });
 
-  const handleEmpresaChange = (id) => {
-    setEmpresaId(id);
-    localStorage.setItem('x-empresa-id', id);
+  useEffect(() => {
+    if (user?.empresa_id && !localStorage.getItem('x-empresa-id')) localStorage.setItem('x-empresa-id', user.empresa_id);
+    if (user?.fabrica_id && !localStorage.getItem('x-fabrica-id')) localStorage.setItem('x-fabrica-id', user.fabrica_id);
+    if (user?.oficina_id && !localStorage.getItem('x-oficina-id')) localStorage.setItem('x-oficina-id', user.oficina_id);
+  }, [user]);
+
+  const handleContextChange = (type, id) => {
+    if (type === 'fabrica') {
+      setFabricaId(id);
+      localStorage.setItem('x-fabrica-id', id);
+    } else {
+      setOficinaId(id);
+      localStorage.setItem('x-oficina-id', id);
+    }
     setSelectorOpen(false);
     window.location.reload();
   };
@@ -107,39 +129,43 @@ export default function Layout({ children }) {
           </div>
 
           <div className="flex items-center gap-6">
-            {/* Selector de Empresa Global Multi-Tenant */}
-            <div className="relative">
-              <button 
-                onClick={() => isAdminOrOwner && setSelectorOpen(!selectorOpen)}
-                className={`flex items-center gap-2 px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl transition-all ${isAdminOrOwner ? 'hover:bg-gray-100 hover:border-gray-300 cursor-pointer' : 'opacity-80 cursor-default'}`}
-              >
-                <Building2 className="w-4 h-4 text-teal-600" />
-                <div className="flex flex-col items-start mr-2">
-                  <span className="text-xs text-gray-500 font-medium leading-none mb-1">Empresa Activa</span>
-                  <span className="text-sm font-bold text-gray-700 leading-none">
-                    {EMPRESAS_MOCK.find(e => e.id === empresaId)?.nombre || 'Desconocida'}
-                  </span>
-                </div>
-                {isAdminOrOwner && <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${selectorOpen ? 'rotate-180' : ''}`} />}
-              </button>
-
-              {selectorOpen && isAdminOrOwner && (
-                <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-100 py-1 origin-top-right animate-in fade-in slide-in-from-top-2">
-                  <div className="px-3 py-2 border-b border-gray-100 bg-gray-50/50">
-                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cambiar Entorno</p>
-                  </div>
-                  {EMPRESAS_MOCK.map((empresa) => (
-                    <button
-                      key={empresa.id}
-                      className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${empresaId === empresa.id ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-700 hover:bg-gray-50'}`}
-                      onClick={() => handleEmpresaChange(empresa.id)}
-                    >
-                      {empresa.nombre}
-                    </button>
-                  ))}
-                </div>
-              )}
+            {/* Context Selectors */}
+            {isAdminOrOwner && (
+            <div className="flex gap-2">
+              <div className="relative">
+                 <button onClick={() => setSelectorOpen(selectorOpen === 'fabrica' ? false : 'fabrica')} className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold flex items-center gap-2 hover:bg-gray-100">
+                    <Factory className="w-4 h-4 text-orange-600"/> 
+                    {CONTEXTOS.FABRICAS.find(f => f.id == fabricaId)?.nombre || 'Fábrica Activa'}
+                    <ChevronDown className="w-4 h-4 text-gray-400" />
+                 </button>
+                 {selectorOpen === 'fabrica' && (
+                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 origin-top-right z-50">
+                      {CONTEXTOS.FABRICAS.map(f => (
+                        <button key={f.id} onClick={() => handleContextChange('fabrica', f.id)} className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-teal-50 hover:text-teal-700 font-medium">
+                          {f.nombre}
+                        </button>
+                      ))}
+                    </div>
+                 )}
+              </div>
+              <div className="relative">
+                 <button onClick={() => setSelectorOpen(selectorOpen === 'oficina' ? false : 'oficina')} className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold flex items-center gap-2 hover:bg-gray-100">
+                    <Building2 className="w-4 h-4 text-blue-600"/> 
+                    {CONTEXTOS.OFICINAS.find(o => o.id == oficinaId)?.nombre || 'Oficina Activa'}
+                    <ChevronDown className="w-4 h-4 text-gray-400" />
+                 </button>
+                 {selectorOpen === 'oficina' && (
+                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 origin-top-right z-50">
+                      {CONTEXTOS.OFICINAS.map(o => (
+                        <button key={o.id} onClick={() => handleContextChange('oficina', o.id)} className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-700 font-medium">
+                          {o.nombre}
+                        </button>
+                      ))}
+                    </div>
+                 )}
+              </div>
             </div>
+            )}
 
             {/* User Profile */}
           <div className="flex items-center gap-3 pl-6 border-l border-gray-200">

@@ -31,22 +31,28 @@ from fastapi import Header
 
 def get_current_active_user(
     current_user: Usuario = Depends(get_current_user),
-    x_empresa_id: int = Header(None, alias="X-Empresa-Id")
+    x_empresa_id: int = Header(None, alias="X-Empresa-Id"),
+    x_fabrica_id: int = Header(None, alias="X-Fabrica-Id"),
+    x_oficina_id: int = Header(None, alias="X-Oficina-Id")
 ) -> Usuario:
     if not current_user.activo:
         raise HTTPException(status_code=400, detail="Inactive user")
+
+    rol_nombre = current_user.rol.nombre
     
-    # Store the requested tenant locally for the request scope if allowed
-    # If the user is a normal employee, they can only access their own company.
-    # If they are Propietario/Admin, they can switch.
-    if x_empresa_id:
-        if current_user.rol.nombre in ["Administrador Global", "Propietario"]:
-            current_user.active_empresa_id = x_empresa_id
-        else:
-            if current_user.empresa_id != x_empresa_id:
-                raise HTTPException(status_code=403, detail="No tienes acceso a esta empresa")
-            current_user.active_empresa_id = current_user.empresa_id
-    else:
-        current_user.active_empresa_id = current_user.empresa_id
+    current_user.active_empresa_id = current_user.empresa_id
+    current_user.active_fabrica_id = current_user.fabrica_id
+    current_user.active_oficina_id = current_user.oficina_id
+
+    if rol_nombre in ["Administrador Global", "Propietario"]:
+        if x_empresa_id: current_user.active_empresa_id = x_empresa_id
+        if x_fabrica_id: current_user.active_fabrica_id = x_fabrica_id
+        if x_oficina_id: current_user.active_oficina_id = x_oficina_id
+    elif rol_nombre == "Jefe de Planta":
+        if x_fabrica_id and current_user.fabrica_id != x_fabrica_id:
+            raise HTTPException(status_code=403, detail="Acceso denegado a esta fábrica")
+    elif rol_nombre == "Cajero":
+        if x_oficina_id and current_user.oficina_id != x_oficina_id:
+            raise HTTPException(status_code=403, detail="Acceso denegado a esta oficina")
 
     return current_user

@@ -4,20 +4,13 @@ from typing import List, Optional
 from datetime import date
 from pydantic import BaseModel
 from app.routers.deps import get_db, get_current_active_user
-from app.db.models_produccion import RegistroClima, Horno, LoteProduccion, ClimaTipo
+from app.db.models_produccion import Horno, LoteProduccion
 from app.db.models import Usuario
 
 router = APIRouter()
 
-# --- SCHEMAS ---
-class ClimaCreate(BaseModel):
-    empresa_id: int
-    fecha: date
-    condicion: ClimaTipo
-    temperatura: Optional[float] = None
-
 class HornoCreate(BaseModel):
-    empresa_id: int
+    fabrica_id: int
     nombre: str
     capacidad_estimada: Optional[int] = None
 
@@ -29,7 +22,7 @@ class HornoOut(BaseModel):
     class Config: from_attributes = True
 
 class LoteCreate(BaseModel):
-    empresa_id: int
+    fabrica_id: int
     horno_id: int
     combustible_estimado: float
     combustible_tipo: str
@@ -50,24 +43,10 @@ class LoteOut(BaseModel):
     cantidad_mermas: int
     class Config: from_attributes = True
 
-# --- CLIMA ---
-@router.post("/clima")
-def registrar_clima(data: ClimaCreate, db: Session = Depends(get_db), user: Usuario = Depends(get_current_active_user)):
-    registro = RegistroClima(**data.model_dump(), usuario_id=user.id)
-    db.add(registro)
-    db.commit()
-    db.refresh(registro)
-    return {"ok": True, "id": registro.id}
-
-@router.get("/clima")
-def listar_clima(empresa_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
-    registros = db.query(RegistroClima).filter(RegistroClima.empresa_id == empresa_id).order_by(RegistroClima.fecha.desc()).limit(30).all()
-    return [{"id": r.id, "fecha": str(r.fecha), "condicion": r.condicion} for r in registros]
-
 # --- HORNOS ---
 @router.get("/hornos", response_model=List[HornoOut])
-def listar_hornos(empresa_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
-    return db.query(Horno).filter(Horno.empresa_id == empresa_id, Horno.activo == True).all()
+def listar_hornos(fabrica_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
+    return db.query(Horno).filter(Horno.fabrica_id == fabrica_id, Horno.activo == True).all()
 
 @router.post("/hornos", response_model=HornoOut)
 def crear_horno(data: HornoCreate, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
@@ -79,8 +58,8 @@ def crear_horno(data: HornoCreate, db: Session = Depends(get_db), _: Usuario = D
 
 # --- LOTES DE PRODUCCION ---
 @router.get("/lotes", response_model=List[LoteOut])
-def listar_lotes(empresa_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
-    return db.query(LoteProduccion).filter(LoteProduccion.empresa_id == empresa_id).order_by(LoteProduccion.id.desc()).all()
+def listar_lotes(fabrica_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
+    return db.query(LoteProduccion).filter(LoteProduccion.fabrica_id == fabrica_id).order_by(LoteProduccion.id.desc()).all()
 
 @router.post("/lotes", response_model=LoteOut)
 def crear_lote(data: LoteCreate, db: Session = Depends(get_db), user: Usuario = Depends(get_current_active_user)):

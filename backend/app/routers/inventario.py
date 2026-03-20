@@ -10,7 +10,7 @@ router = APIRouter()
 
 # --- SCHEMAS ---
 class ProductoCreate(BaseModel):
-    empresa_id: int
+    fabrica_id: int
     nombre: str
     categoria: str  # LADRILLO, AGREGADO
     unidad_medida: str  # UNIDAD, METRO_CUBICO, VOLQUETA
@@ -30,15 +30,15 @@ class ProductoOut(BaseModel):
     class Config: from_attributes = True
 
 class AjusteCreate(BaseModel):
-    empresa_id: int
+    fabrica_id: int
     producto_id: int
     cantidad: float  # positivo = ingreso, negativo = salida
     motivo: str
 
 # --- PRODUCTOS ---
 @router.get("/productos", response_model=List[ProductoOut])
-def listar_productos(empresa_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
-    return db.query(Producto).filter(Producto.empresa_id == empresa_id, Producto.activo == True).all()
+def listar_productos(fabrica_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
+    return db.query(Producto).filter(Producto.fabrica_id == fabrica_id, Producto.activo == True).all()
 
 @router.post("/productos", response_model=ProductoOut)
 def crear_producto(data: ProductoCreate, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
@@ -67,7 +67,7 @@ def ajustar_stock(data: AjusteCreate, db: Session = Depends(get_db), user: Usuar
         raise HTTPException(status_code=404, detail="Producto no encontrado")
     p.stock_actual += data.cantidad
     mov = MovimientoInventario(
-        empresa_id=data.empresa_id,
+        fabrica_id=data.fabrica_id,
         producto_id=data.producto_id,
         tipo="AJUSTE",
         cantidad=data.cantidad,
@@ -79,6 +79,6 @@ def ajustar_stock(data: AjusteCreate, db: Session = Depends(get_db), user: Usuar
     return {"ok": True, "stock_nuevo": p.stock_actual}
 
 @router.get("/movimientos")
-def listar_movimientos(empresa_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
-    movs = db.query(MovimientoInventario).filter(MovimientoInventario.empresa_id == empresa_id).order_by(MovimientoInventario.id.desc()).limit(50).all()
+def listar_movimientos(fabrica_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
+    movs = db.query(MovimientoInventario).filter(MovimientoInventario.fabrica_id == fabrica_id).order_by(MovimientoInventario.id.desc()).limit(50).all()
     return [{"id": m.id, "tipo": m.tipo, "cantidad": m.cantidad, "motivo": m.motivo, "producto_id": m.producto_id} for m in movs]

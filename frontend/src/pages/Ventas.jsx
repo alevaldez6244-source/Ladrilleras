@@ -8,6 +8,8 @@ export default function Ventas() {
   const { user } = useAuth();
   const { puedeCrearVentas, isPropietario } = useRole();
   const empresaId = parseInt(localStorage.getItem('x-empresa-id') || user?.empresa_id || 1);
+  const oficinaId = parseInt(localStorage.getItem('x-oficina-id') || user?.oficina_id || 1);
+  const fabricaId = parseInt(localStorage.getItem('x-fabrica-id') || user?.fabrica_id || 1);
 
   // Propietario solo ve historial por default
   const [tab, setTab] = useState(isPropietario ? 'historial' : 'nueva_venta');
@@ -30,9 +32,9 @@ export default function Ventas() {
 
   const fetchData = async () => {
     const [p, c, v] = await Promise.all([
-      api.get(`/inventario/productos?empresa_id=${empresaId}`),
+      api.get(`/inventario/productos?fabrica_id=${fabricaId}`),
       api.get(`/ventas/clientes?empresa_id=${empresaId}`),
-      api.get(`/ventas/ventas?empresa_id=${empresaId}`),
+      api.get(`/ventas/ventas?oficina_id=${oficinaId}`),
     ]);
     setProductos(p.data);
     setClientes(c.data);
@@ -65,7 +67,7 @@ export default function Ventas() {
     setLoading(true);
     try {
       await api.post('/ventas/ventas', {
-        empresa_id: empresaId,
+        oficina_id: oficinaId,
         cliente_id: clienteId ? parseInt(clienteId) : null,
         tipo_pago: tipoPago,
         detalles: detalles.map(d => ({ producto_id: parseInt(d.producto_id), cantidad: parseFloat(d.cantidad), precio_unitario: parseFloat(d.precio_unitario) })),

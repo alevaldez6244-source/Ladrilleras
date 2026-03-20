@@ -43,6 +43,9 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('x-empresa-id');
+    localStorage.removeItem('x-fabrica-id');
+    localStorage.removeItem('x-oficina-id');
     setUser(null);
   };
 

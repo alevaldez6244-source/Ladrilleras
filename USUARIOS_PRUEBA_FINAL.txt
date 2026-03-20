@@ -1,0 +1,25 @@
+===========================================
+USUARIOS DE PRUEBA CREADOS A PETICIÓN
+===========================================
+
+Estos son los nuevos usuarios de prueba con la configuración corregida. El tiempo de expiración de sesión se ha ampliado a 7 días.
+
+1) ROL ADMINISTRADOR GLOBAL (Acceso y control de toda la empresa)
+------------------------------------------------------------------
+Usuario: nuevo_admin@prueba.com
+Clave: password123
+
+2) ROL PROPIETARIO (Puede ver todos los registros en modo vista)
+------------------------------------------------------------------
+Usuario: nuevo_prop@prueba.com
+Clave: password123
+
+3) ROL JEFE DE PLANTA (Control de Producción e Insumos en la Fábrica)
+------------------------------------------------------------------
+Usuario: nuevo_jefe@prueba.com
+Clave: password123
+
+4) ROL CAJERO (Gestión de Ventas y Cobros en la Oficina)
+------------------------------------------------------------------
+Usuario: nuevo_cajero@prueba.com
+Clave: password123

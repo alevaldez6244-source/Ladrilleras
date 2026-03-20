@@ -36,12 +36,42 @@ class Empresa(EmpresaBase):
     class Config:
         from_attributes = True
 
+class FabricaBase(BaseModel):
+    nombre: str
+    ubicacion: Optional[str] = None
+    activo: Optional[bool] = True
+    empresa_id: int
+
+class FabricaCreate(FabricaBase):
+    pass
+
+class Fabrica(FabricaBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+class OficinaBase(BaseModel):
+    nombre: str
+    ubicacion: Optional[str] = None
+    activo: Optional[bool] = True
+    fabrica_id: int
+
+class OficinaCreate(OficinaBase):
+    pass
+
+class Oficina(OficinaBase):
+    id: int
+    class Config:
+        from_attributes = True
+
 # Usuario - respuesta con rol y empresa anidados
 class UsuarioBase(BaseModel):
     email: EmailStr
     nombre_completo: str
     activo: Optional[bool] = True
     empresa_id: Optional[int] = None
+    fabrica_id: Optional[int] = None
+    oficina_id: Optional[int] = None
     rol_id: int
 
 class UsuarioCreate(UsuarioBase):
@@ -51,5 +81,7 @@ class Usuario(UsuarioBase):
     id: int
     rol: Optional[Rol] = None
     empresa: Optional[Empresa] = None
+    fabrica: Optional[Fabrica] = None
+    oficina: Optional[Oficina] = None
     class Config:
         from_attributes = True

@@ -17,7 +17,7 @@ class Cliente(Base):
 class Venta(Base):
     __tablename__ = "ventas"
     id = Column(Integer, primary_key=True, index=True)
-    empresa_id = Column(Integer, ForeignKey("empresas.id"))
+    oficina_id = Column(Integer, ForeignKey("oficinas.id"), nullable=False)
     cliente_id = Column(Integer, ForeignKey("clientes.id"), nullable=True)
     usuario_id = Column(Integer, ForeignKey("usuarios.id"))
     fecha = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -32,7 +32,7 @@ class Venta(Base):
     observaciones = Column(String, nullable=True)
 
     cliente = relationship("Cliente")
-    empresa = relationship("Empresa")
+    oficina = relationship("Oficina")
     usuario = relationship("Usuario")
     detalles = relationship("DetalleVenta", back_populates="venta")
 

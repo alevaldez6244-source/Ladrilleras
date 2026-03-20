@@ -6,7 +6,7 @@ from app.db.database import Base
 class Producto(Base):
     __tablename__ = "productos"
     id = Column(Integer, primary_key=True, index=True)
-    empresa_id = Column(Integer, ForeignKey("empresas.id"))
+    fabrica_id = Column(Integer, ForeignKey("fabricas.id"), nullable=False)
     nombre = Column(String, nullable=False)
     categoria = Column(String, nullable=False)  # LADRILLO, AGREGADO
     unidad_medida = Column(String, nullable=False)  # UNIDAD, METRO_CUBICO, VOLQUETA
@@ -15,12 +15,12 @@ class Producto(Base):
     stock_minimo = Column(Float, default=0.0)
     activo = Column(Boolean, default=True)
 
-    empresa = relationship("Empresa")
+    fabrica = relationship("Fabrica")
 
 class MovimientoInventario(Base):
     __tablename__ = "movimientos_inventario"
     id = Column(Integer, primary_key=True, index=True)
-    empresa_id = Column(Integer, ForeignKey("empresas.id"))
+    fabrica_id = Column(Integer, ForeignKey("fabricas.id"), nullable=False)
     producto_id = Column(Integer, ForeignKey("productos.id"))
     tipo = Column(String, nullable=False)  # INGRESO, AJUSTE, VENTA
     cantidad = Column(Float, nullable=False)
@@ -29,5 +29,5 @@ class MovimientoInventario(Base):
     usuario_id = Column(Integer, ForeignKey("usuarios.id"))
 
     producto = relationship("Producto")
-    empresa = relationship("Empresa")
+    fabrica = relationship("Fabrica")
     usuario = relationship("Usuario")

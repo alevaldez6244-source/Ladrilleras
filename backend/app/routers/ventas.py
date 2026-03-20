@@ -4,6 +4,7 @@ from typing import List, Optional
 from pydantic import BaseModel
 from app.routers.deps import get_db, get_current_active_user
 from app.db.models_ventas import Cliente, Venta, DetalleVenta
+from app.db.models import Oficina
 from app.db.models_inventario import Producto, MovimientoInventario
 from app.db.models import Usuario
 
@@ -29,7 +30,7 @@ class DetalleVentaCreate(BaseModel):
     precio_unitario: float
 
 class VentaCreate(BaseModel):
-    empresa_id: int
+    oficina_id: int
     cliente_id: Optional[int] = None
     tipo_pago: str = "CONTADO"
     detalles: List[DetalleVentaCreate]
@@ -62,8 +63,8 @@ def crear_cliente(data: ClienteCreate, db: Session = Depends(get_db), _: Usuario
 
 # --- VENTAS ---
 @router.get("/ventas")
-def listar_ventas(empresa_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
-    ventas = db.query(Venta).filter(Venta.empresa_id == empresa_id).order_by(Venta.id.desc()).limit(50).all()
+def listar_ventas(oficina_id: int, db: Session = Depends(get_db), _: Usuario = Depends(get_current_active_user)):
+    ventas = db.query(Venta).filter(Venta.oficina_id == oficina_id).order_by(Venta.id.desc()).limit(50).all()
     return [{"id": v.id, "tipo_pago": v.tipo_pago, "total": v.total, "saldo_pendiente": v.saldo_pendiente, "tiene_flete": v.tiene_flete} for v in ventas]
 
 @router.post("/ventas", response_model=VentaOut)
@@ -75,7 +76,7 @@ def crear_venta(data: VentaCreate, db: Session = Depends(get_db), user: Usuario 
     saldo = total if data.tipo_pago == "CREDITO" else 0.0
 
     venta = Venta(
-        empresa_id=data.empresa_id,
+        oficina_id=data.oficina_id,
         cliente_id=data.cliente_id,
         usuario_id=user.id,
         tipo_pago=data.tipo_pago,
@@ -104,9 +105,12 @@ def crear_venta(data: VentaCreate, db: Session = Depends(get_db), user: Usuario 
         p = db.query(Producto).filter(Producto.id == det.producto_id).first()
         if p:
             p.stock_actual -= det.cantidad
-            mov = MovimientoInventario(
-                empresa_id=data.empresa_id,
-                producto_id=det.producto_id,
+            
+            oficina = db.query(Oficina).filter(Oficina.id == data.oficina_id).first()
+            if oficina:
+                mov = MovimientoInventario(
+                    fabrica_id=oficina.fabrica_id,
+                    producto_id=det.producto_id,
                 tipo="VENTA",
                 cantidad=-det.cantidad,
                 motivo=f"Venta #{venta.id}",

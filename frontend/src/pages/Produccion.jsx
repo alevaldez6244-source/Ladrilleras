@@ -4,17 +4,12 @@ import { useRole } from '../hooks/useRole';
 import api from '../services/api';
 import { Cloud, Sun, CloudRain, Snowflake, CheckCircle, Flame, Eye } from 'lucide-react';
 
-const CLIMA_ICONS = {
-  Soleado: <Sun className="w-5 h-5 text-yellow-500" />,
-  Lluvia: <CloudRain className="w-5 h-5 text-blue-500" />,
-  Nublado: <Cloud className="w-5 h-5 text-gray-500" />,
-  Helada: <Snowflake className="w-5 h-5 text-cyan-400" />,
-};
+const CLIMA_ICONS = {};
 
 export default function Produccion() {
   const { user } = useAuth();
   const { puedeEditarProduccion } = useRole();
-  const empresaId = parseInt(localStorage.getItem('x-empresa-id') || user?.empresa_id || 1);
+  const fabricaId = parseInt(localStorage.getItem('x-fabrica-id') || user?.fabrica_id || 1);
 
   const [tab, setTab] = useState('lotes');
   const [lotes, setLotes] = useState([]);
@@ -24,19 +19,16 @@ export default function Produccion() {
   const [msg, setMsg] = useState('');
 
   const [nuevoLote, setNuevoLote] = useState({ horno_id: '', combustible_estimado: '', combustible_tipo: 'Leña' });
-  const [nuevoClima, setNuevoClima] = useState({ condicion: 'Soleado', temperatura: '', fecha: new Date().toISOString().split('T')[0] });
   const [clasificando, setClasificando] = useState(null);
   const [clasData, setClasData] = useState({ cantidad_primera: '', cantidad_segunda: '', cantidad_mermas: '' });
 
   const fetchData = async () => {
-    const [l, h, c] = await Promise.all([
-      api.get(`/produccion/lotes?empresa_id=${empresaId}`),
-      api.get(`/produccion/hornos?empresa_id=${empresaId}`),
-      api.get(`/produccion/clima?empresa_id=${empresaId}`),
+    const [l, h] = await Promise.all([
+      api.get(`/produccion/lotes?fabrica_id=${fabricaId}`),
+      api.get(`/produccion/hornos?fabrica_id=${fabricaId}`),
     ]);
     setLotes(l.data);
     setHornos(h.data);
-    setClimas(c.data);
   };
 
   useEffect(() => { fetchData(); }, []);
@@ -45,7 +37,7 @@ export default function Produccion() {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.post('/produccion/lotes', { ...nuevoLote, empresa_id: empresaId, horno_id: parseInt(nuevoLote.horno_id), combustible_estimado: parseFloat(nuevoLote.combustible_estimado) });
+      await api.post('/produccion/lotes', { ...nuevoLote, fabrica_id: fabricaId, horno_id: parseInt(nuevoLote.horno_id), combustible_estimado: parseFloat(nuevoLote.combustible_estimado) });
       setMsg('Lote creado exitosamente');
       setNuevoLote({ horno_id: '', combustible_estimado: '', combustible_tipo: 'Leña' });
       fetchData();
@@ -53,16 +45,6 @@ export default function Produccion() {
     setLoading(false);
   };
 
-  const registrarClima = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      await api.post('/produccion/clima', { ...nuevoClima, empresa_id: empresaId, temperatura: nuevoClima.temperatura ? parseFloat(nuevoClima.temperatura) : null });
-      setMsg('Clima registrado');
-      fetchData();
-    } catch { setMsg('Error al registrar clima'); }
-    setLoading(false);
-  };
 
   const clasificarLote = async (e) => {
     e.preventDefault();
@@ -93,11 +75,9 @@ export default function Produccion() {
 
       {/* Tabs */}
       <div className="flex gap-2 border-b border-gray-200 pb-0">
-        {['lotes', 'clima'].map(t => (
-          <button key={t} onClick={() => setTab(t)} className={`px-5 py-2.5 text-sm font-semibold rounded-t-lg transition-all ${tab === t ? 'bg-white border border-b-white border-gray-200 text-teal-600 -mb-px' : 'text-gray-500 hover:text-gray-700'}`}>
-            {t === 'lotes' ? '🔥 Lotes de Quemado' : '🌤️ Registro Climático'}
-          </button>
-        ))}
+        <button className={`px-5 py-2.5 text-sm font-semibold rounded-t-lg bg-white border border-b-white border-gray-200 text-teal-600 -mb-px`}>
+          🔥 Lotes de Quemado
+        </button>
       </div>
 
       {tab === 'lotes' && (
@@ -181,52 +161,7 @@ export default function Produccion() {
         </div>
       )}
 
-      {tab === 'clima' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Formulario clima solo si puede editar */}
-          {puedeEditarProduccion && (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-              <h3 className="font-bold text-gray-800 mb-4">☁️ Registrar Condición Climática</h3>
-              <form onSubmit={registrarClima} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-1">Fecha</label>
-                  <input type="date" required value={nuevoClima.fecha} onChange={e => setNuevoClima({...nuevoClima, fecha: e.target.value})} className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-2">Condición</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {['Soleado','Lluvia','Nublado','Helada'].map(c => (
-                      <button key={c} type="button" onClick={() => setNuevoClima({...nuevoClima, condicion: c})} className={`flex items-center gap-2 px-4 py-3 rounded-xl border-2 text-sm font-medium transition-all ${nuevoClima.condicion === c ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-gray-100 hover:border-gray-300'}`}>
-                        {CLIMA_ICONS[c]} {c}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-1">Temperatura (°C, opcional)</label>
-                  <input type="number" step="0.1" value={nuevoClima.temperatura} onChange={e => setNuevoClima({...nuevoClima, temperatura: e.target.value})} placeholder="Ej: 12.5" className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-                </div>
-                <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-teal-500 to-emerald-500 text-white py-2.5 rounded-xl font-semibold text-sm hover:opacity-90">
-                  {loading ? 'Guardando...' : '💾 Registrar Clima'}
-                </button>
-              </form>
-            </div>
-          )}
-          <div className={`bg-white rounded-2xl shadow-sm border border-gray-100 p-6 ${!puedeEditarProduccion ? 'col-span-2' : ''}`}>
-            <h3 className="font-bold text-gray-800 mb-4">Historial Climático</h3>
-            <div className="space-y-2 max-h-80 overflow-y-auto">
-              {climas.length === 0 && <p className="text-gray-400 text-sm text-center py-6">Sin registros aún</p>}
-              {climas.map(c => (
-                <div key={c.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-                  {CLIMA_ICONS[c.condicion]}
-                  <span className="text-sm font-medium text-gray-700">{c.condicion}</span>
-                  <span className="text-xs text-gray-400 ml-auto">{c.fecha}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+
     </div>
   );
 }

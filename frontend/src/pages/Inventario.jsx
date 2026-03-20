@@ -11,7 +11,7 @@ const UNIDAD_LABEL = { UNIDAD: 'Unidades', METRO_CUBICO: 'm³', VOLQUETA: 'Volqu
 export default function Inventario() {
   const { user } = useAuth();
   const { puedeEditarInventario } = useRole();
-  const empresaId = parseInt(localStorage.getItem('x-empresa-id') || user?.empresa_id || 1);
+  const fabricaId = parseInt(localStorage.getItem('x-fabrica-id') || user?.fabrica_id || 1);
 
   const [tab, setTab] = useState('productos');
   const [productos, setProductos] = useState([]);
@@ -26,8 +26,8 @@ export default function Inventario() {
 
   const fetchData = async () => {
     const [p, m] = await Promise.all([
-      api.get(`/inventario/productos?empresa_id=${empresaId}`),
-      api.get(`/inventario/movimientos?empresa_id=${empresaId}`),
+      api.get(`/inventario/productos?fabrica_id=${fabricaId}`),
+      api.get(`/inventario/movimientos?fabrica_id=${fabricaId}`),
     ]);
     setProductos(p.data);
     setMovimientos(m.data);
@@ -39,7 +39,7 @@ export default function Inventario() {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.post('/inventario/productos', { ...prod, empresa_id: empresaId, precio_base: parseFloat(prod.precio_base), stock_actual: parseFloat(prod.stock_actual||0), stock_minimo: parseFloat(prod.stock_minimo||0) });
+      await api.post('/inventario/productos', { ...prod, fabrica_id: fabricaId, precio_base: parseFloat(prod.precio_base), stock_actual: parseFloat(prod.stock_actual||0), stock_minimo: parseFloat(prod.stock_minimo||0) });
       setMsg('Producto creado');
       setShowForm(false);
       setProd({ nombre: '', categoria: 'LADRILLO', unidad_medida: 'UNIDAD', precio_base: '', stock_actual: '', stock_minimo: '' });
@@ -52,7 +52,7 @@ export default function Inventario() {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.post('/inventario/ajuste', { empresa_id: empresaId, producto_id: showAjuste, cantidad: parseFloat(ajuste.cantidad), motivo: ajuste.motivo });
+      await api.post('/inventario/ajuste', { fabrica_id: fabricaId, producto_id: showAjuste, cantidad: parseFloat(ajuste.cantidad), motivo: ajuste.motivo });
       setMsg('Ajuste aplicado');
       setShowAjuste(null);
       setAjuste({ cantidad: '', motivo: '' });
